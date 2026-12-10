@@ -8,6 +8,7 @@ struct RedmineTimeWidgetApp: App {
         Window("Redmine Time Widget", id: "main") {
             RootView()
                 .environment(model)
+                .environment(\.locale, HoursFormat.locale)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -26,6 +27,7 @@ struct RedmineTimeWidgetApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(\.locale, HoursFormat.locale)
         }
     }
 }

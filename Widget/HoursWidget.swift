@@ -71,6 +71,7 @@ struct HoursWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: HoursProvider()) { entry in
             HoursWidgetView(entry: entry)
+                .environment(\.locale, HoursFormat.locale)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Horas de Redmine")

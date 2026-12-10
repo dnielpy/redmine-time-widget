@@ -36,17 +36,20 @@ extension RingGauge where Center == EmptyView {
 }
 
 enum HoursFormat {
+    /// La interfaz está en español, así que fechas y números también (aunque macOS esté en inglés).
+    static let locale = Locale(identifier: "es_ES")
+
     /// "4,5 h", "30 h"
     static func short(_ hours: Double) -> String {
-        hours.formatted(.number.precision(.fractionLength(0...1))) + " h"
+        hours.formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " h"
     }
 
     /// Solo el número: "4,5"
     static func number(_ hours: Double) -> String {
-        hours.formatted(.number.precision(.fractionLength(0...1)))
+        hours.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
     }
 
     static func percent(_ hours: Double, goal: Double) -> String {
-        (goal > 0 ? hours / goal : 0).formatted(.percent.precision(.fractionLength(0)))
+        (goal > 0 ? hours / goal : 0).formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 }

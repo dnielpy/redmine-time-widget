@@ -20,28 +20,16 @@ struct VisualEffectBackground: NSViewRepresentable {
     }
 }
 
-/// Tarjeta de vidrio: Liquid Glass en macOS 26 (Tahoe), material fino + borde sutil en macOS 14/15.
+/// Tarjeta de contenido al estilo de Ajustes del Sistema: relleno sutil y borde fino.
+/// (Según las HIG, el Liquid Glass es para controles y navegación, no para la capa de contenido.)
 struct GlassCard: ViewModifier {
     var cornerRadius: CGFloat = 20
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            fallback(content, shape: shape)
-        }
-        #else
-        fallback(content, shape: shape)
-        #endif
-    }
-
-    private func fallback(_ content: Content, shape: RoundedRectangle) -> some View {
         content
-            .background(.thinMaterial, in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(0.10), lineWidth: 1))
-            .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+            .background(Color.primary.opacity(0.055), in: shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
     }
 }
 

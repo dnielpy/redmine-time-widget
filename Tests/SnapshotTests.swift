@@ -6,7 +6,7 @@ import XCTest
 @MainActor
 final class SnapshotTests: XCTestCase {
     private func emit<V: View>(_ name: String, _ view: V, scheme: ColorScheme = .dark) {
-        let renderer = ImageRenderer(content: view.environment(\.colorScheme, scheme))
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, scheme).environment(\.locale, HoursFormat.locale))
         renderer.scale = 2
         guard let image = renderer.nsImage,
               let tiff = image.tiffRepresentation,
