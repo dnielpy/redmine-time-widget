@@ -92,4 +92,34 @@ final class StatsTests: XCTestCase {
                        "https://redmine.example.com")
         XCTAssertNil(RedmineClient.normalizedBaseURL(from: "   "))
     }
+
+    func testRingLevelThresholds() {
+        let appearance = RingAppearance.standard
+        XCTAssertEqual(appearance.level(forProgress: 0), .low)
+        XCTAssertEqual(appearance.level(forProgress: 0.49), .low)
+        XCTAssertEqual(appearance.level(forProgress: 0.5), .medium)
+        XCTAssertEqual(appearance.level(forProgress: 0.79), .medium)
+        XCTAssertEqual(appearance.level(forProgress: 0.8), .high)
+        XCTAssertEqual(appearance.level(forProgress: 1.4), .high)
+    }
+
+    func testCustomThresholdsAndColors() {
+        var appearance = RingAppearance.standard
+        appearance.lowThreshold = 0.3
+        appearance.highThreshold = 0.6
+        XCTAssertEqual(appearance.level(forProgress: 0.35), .medium)
+        XCTAssertEqual(appearance.level(forProgress: 0.6), .high)
+        let blue = RGBAColor(red: 0, green: 0, blue: 1)
+        appearance.setCustomColor(blue, for: .high)
+        XCTAssertEqual(appearance.customColor(.high), blue)
+        XCTAssertNil(appearance.customColor(.low))
+    }
+
+    func testAppearanceRoundTrip() throws {
+        var appearance = RingAppearance.standard
+        appearance.dailyGoal = 7.5
+        appearance.mediumColor = RGBAColor(red: 0.2, green: 0.4, blue: 0.6)
+        let data = try JSONEncoder().encode(appearance)
+        XCTAssertEqual(try JSONDecoder().decode(RingAppearance.self, from: data), appearance)
+    }
 }

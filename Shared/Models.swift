@@ -143,10 +143,3 @@ struct StatusMapping: Codable, Equatable, Sendable {
     ]
     private static let notResolvedKeys = ["cancel", "reject", "rechaz", "duplic", "wontfix", "invalid"]
 }
-
-enum Goals {
-    /// 100 % del anillo de "hoy".
-    static let dailyHours: Double = 6
-    /// 100 % del anillo de "semana".
-    static let weeklyHours: Double = 30
-}

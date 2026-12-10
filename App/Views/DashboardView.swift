@@ -15,15 +15,15 @@ struct DashboardView: View {
                     title: "Hoy",
                     systemImage: "sun.max.fill",
                     hours: stats.hoursToday,
-                    goal: Goals.dailyHours,
-                    tint: .orange
+                    goal: model.appearance.dailyGoal,
+                    tint: model.appearance.color(hours: stats.hoursToday, goal: model.appearance.dailyGoal)
                 )
                 HoursCard(
                     title: "Esta semana",
                     systemImage: "calendar",
                     hours: stats.hoursWeek,
-                    goal: Goals.weeklyHours,
-                    tint: .blue
+                    goal: model.appearance.weeklyGoal,
+                    tint: model.appearance.color(hours: stats.hoursWeek, goal: model.appearance.weeklyGoal)
                 )
             }
 
@@ -108,7 +108,7 @@ struct DashboardView: View {
                 Text("Última lectura hace \(updated, style: .relative)")
             }
             Spacer()
-            Text("Meta: \(HoursFormat.short(Goals.dailyHours)) al día · \(HoursFormat.short(Goals.weeklyHours)) a la semana")
+            Text("Meta: \(HoursFormat.short(model.appearance.dailyGoal)) al día · \(HoursFormat.short(model.appearance.weeklyGoal)) a la semana")
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -132,7 +132,7 @@ struct HoursCard: View {
 
     private var progress: Double { goal > 0 ? hours / goal : 0 }
     private var done: Bool { progress >= 1 }
-    private var ringTint: Color { done ? .green : tint }
+    private var ringTint: Color { tint }
 
     var body: some View {
         HStack(spacing: 18) {
@@ -158,7 +158,7 @@ struct HoursCard: View {
                 }
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(done ? AnyShapeStyle(tint) : AnyShapeStyle(.secondary))
             }
             Spacer(minLength: 0)
         }

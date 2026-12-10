@@ -56,6 +56,14 @@ final class SnapshotTests: XCTestCase {
             emit("small_\(name)_meta", widget(make(done), width: 170, margin: margin))
         }
         emit("widget_medium", widget(MediumHoursView(entry: .preview), width: 364))
+        let levels = [
+            ("30", HoursEntry(date: .now, hoursToday: 1.8, hoursWeek: 9, state: .live)),
+            ("65", HoursEntry(date: .now, hoursToday: 3.9, hoursWeek: 19.5, state: .live)),
+            ("90", HoursEntry(date: .now, hoursToday: 5.4, hoursWeek: 27, state: .live)),
+        ]
+        for (percent, entry) in levels {
+            emit("color_\(percent)", widget(SmallHoursView(entry: entry), width: 170))
+        }
     }
 
     func testDashboard() {
@@ -67,8 +75,8 @@ final class SnapshotTests: XCTestCase {
                     .font(.title3).foregroundStyle(.secondary)
             }
             HStack(spacing: 16) {
-                HoursCard(title: "Hoy", systemImage: "sun.max.fill", hours: stats.hoursToday, goal: Goals.dailyHours, tint: .orange)
-                HoursCard(title: "Esta semana", systemImage: "calendar", hours: stats.hoursWeek, goal: Goals.weeklyHours, tint: .blue)
+                HoursCard(title: "Hoy", systemImage: "sun.max.fill", hours: stats.hoursToday, goal: 6, tint: RingAppearance.standard.color(hours: stats.hoursToday, goal: 6))
+                HoursCard(title: "Esta semana", systemImage: "calendar", hours: stats.hoursWeek, goal: 30, tint: RingAppearance.standard.color(hours: stats.hoursWeek, goal: 30))
             }
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 GridRow {

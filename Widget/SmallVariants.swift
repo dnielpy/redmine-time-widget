@@ -17,13 +17,6 @@ enum HoursMetric: CaseIterable {
         case .week: "Semana"
         }
     }
-
-    var goal: Double {
-        switch self {
-        case .today: Goals.dailyHours
-        case .week: Goals.weeklyHours
-        }
-    }
 }
 
 extension HoursEntry {
@@ -34,8 +27,20 @@ extension HoursEntry {
         }
     }
 
+    func goal(_ metric: HoursMetric) -> Double {
+        switch metric {
+        case .today: appearance.dailyGoal
+        case .week: appearance.weeklyGoal
+        }
+    }
+
     func progress(_ metric: HoursMetric) -> Double {
-        state == .notConfigured ? 0 : hours(metric) / metric.goal
+        guard state != .notConfigured, goal(metric) > 0 else { return 0 }
+        return hours(metric) / goal(metric)
+    }
+
+    func tint(_ metric: HoursMetric) -> Color {
+        appearance.color(forProgress: progress(metric))
     }
 
     func hoursText(_ metric: HoursMetric) -> String {
@@ -43,11 +48,11 @@ extension HoursEntry {
     }
 
     func percentText(_ metric: HoursMetric) -> String {
-        state == .notConfigured ? "—" : HoursFormat.percent(hours(metric), goal: metric.goal)
+        state == .notConfigured ? "—" : HoursFormat.percent(hours(metric), goal: goal(metric))
     }
 
     func accessibilityText(_ metric: HoursMetric) -> String {
-        "\(metric.label): \(hoursText(metric)) de \(HoursFormat.short(metric.goal))"
+        "\(metric.label): \(hoursText(metric)) de \(HoursFormat.short(goal(metric)))"
     }
 }
 
@@ -59,7 +64,7 @@ struct SmallRingsRow<Center: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
-                WidgetRing(progress: entry.progress(metric), lineWidth: lineWidth) {
+                WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: lineWidth) {
                     center(metric)
                 }
                 .accessibilityElement(children: .ignore)
@@ -113,7 +118,7 @@ struct SmallCaptionsView: View {
         HStack(spacing: 12) {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
                 VStack(spacing: 6) {
-                    WidgetRing(progress: entry.progress(metric), lineWidth: 6) {
+                    WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
                         MetricIcon(metric: metric, size: 18)
                     }
                     VStack(spacing: 0) {
@@ -145,7 +150,7 @@ struct SmallListView: View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
                 HStack(spacing: 10) {
-                    WidgetRing(progress: entry.progress(metric), lineWidth: 6) {
+                    WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
                         MetricIcon(metric: metric, size: 20)
                     }
                     .frame(width: 62, height: 62)
@@ -177,8 +182,8 @@ struct SmallConcentricView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                WidgetRing(progress: entry.progress(.week), lineWidth: 8) { EmptyView() }
-                WidgetRing(progress: entry.progress(.today), lineWidth: 8) { EmptyView() }
+                WidgetRing(progress: entry.progress(.week), tint: entry.tint(.week), lineWidth: 8) { EmptyView() }
+                WidgetRing(progress: entry.progress(.today), tint: entry.tint(.today), lineWidth: 8) { EmptyView() }
                     .padding(11)
             }
             .frame(width: 70, height: 70)
@@ -221,7 +226,7 @@ struct SmallHoursWidget<Style: SmallHoursStyle>: Widget {
         StaticConfiguration(kind: Style.kind, provider: HoursProvider()) { entry in
             Style.view(entry)
                 .environment(\.locale, HoursFormat.locale)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName(Style.displayName)
         .description(Style.summary)
@@ -255,7 +260,7 @@ struct SmallListWidget: Widget {
         StaticConfiguration(kind: "RedmineHoursList", provider: HoursProvider()) { entry in
             SmallListView(entry: entry)
                 .environment(\.locale, HoursFormat.locale)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Horas · Lista")
         .description("Hoy y la semana en filas, con las horas al lado del anillo.")

@@ -29,6 +29,7 @@ final class SharedStore: @unchecked Sendable {
         static let snapshot = "dashboard.snapshot"
         static let userName = "redmine.userName"
         static let hours = "widget.hoursSnapshot"
+        static let appearance = "rings.appearance"
     }
 
     var baseURL: URL? {
@@ -60,6 +61,11 @@ final class SharedStore: @unchecked Sendable {
     var hoursSnapshot: HoursSnapshot? {
         get { decode(Key.hours) }
         set { encode(newValue, Key.hours) }
+    }
+
+    var appearance: RingAppearance {
+        get { decode(Key.appearance) ?? .standard }
+        set { encode(newValue, Key.appearance) }
     }
 
     var latestHours: HoursSnapshot? {

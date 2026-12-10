@@ -27,11 +27,20 @@ final class AppModel {
         }
     }
 
+    var appearance: RingAppearance {
+        didSet {
+            guard appearance != oldValue else { return }
+            store.appearance = appearance
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
     private let store: SharedStore
 
     init(store: SharedStore = .shared) {
         self.store = store
         self.mapping = store.statusMapping ?? .empty
+        self.appearance = store.appearance
         self.stats = store.snapshot
         if let credentials = CredentialsStore.load(store: store) {
             self.credentials = credentials

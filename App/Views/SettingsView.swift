@@ -5,10 +5,12 @@ struct SettingsView: View {
         TabView {
             AccountSettings()
                 .tabItem { Label("Cuenta", systemImage: "person.crop.circle") }
+            GoalsSettings()
+                .tabItem { Label("Metas y colores", systemImage: "circle.circle") }
             StatusSettings()
                 .tabItem { Label("Estados", systemImage: "list.bullet.circle") }
         }
-        .frame(width: 480, height: 440)
+        .frame(width: 480, height: 520)
     }
 }
 
@@ -26,10 +28,6 @@ private struct AccountSettings: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Section("Metas") {
-                LabeledContent("Día", value: HoursFormat.short(Goals.dailyHours))
-                LabeledContent("Semana", value: HoursFormat.short(Goals.weeklyHours))
-            }
             Section {
                 Button("Cerrar sesión…", role: .destructive) { confirmSignOut = true }
                     .disabled(model.credentials == nil)
@@ -41,6 +39,98 @@ private struct AccountSettings: View {
         .confirmationDialog("¿Cerrar sesión de Redmine?", isPresented: $confirmSignOut) {
             Button("Cerrar sesión", role: .destructive) { model.signOut() }
         }
+    }
+}
+
+private struct GoalsSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
+            Section {
+                Stepper(value: $model.appearance.dailyGoal, in: 0.5...24, step: 0.5) {
+                    LabeledContent("Al día", value: HoursFormat.short(model.appearance.dailyGoal))
+                }
+                Stepper(value: $model.appearance.weeklyGoal, in: 1...100, step: 1) {
+                    LabeledContent("A la semana", value: HoursFormat.short(model.appearance.weeklyGoal))
+                }
+            } header: {
+                Text("Metas")
+            } footer: {
+                Text("El anillo se completa al llegar a la meta.")
+            }
+
+            Section {
+                Stepper(value: lowThreshold, in: 0.05...0.95, step: 0.05) {
+                    LabeledContent("Hasta", value: percent(model.appearance.lowThreshold))
+                }
+                Stepper(value: highThreshold, in: 0.1...1, step: 0.05) {
+                    LabeledContent("Desde", value: percent(model.appearance.highThreshold))
+                }
+            } header: {
+                Text("Rangos")
+            } footer: {
+                Text("Por debajo del primer valor el anillo usa el color bajo; desde el segundo, el alto; entre los dos, el medio.")
+            }
+
+            Section("Colores") {
+                colorRow("Bajo", detail: "menos de \(percent(model.appearance.lowThreshold))", level: .low)
+                colorRow("Medio", detail: "\(percent(model.appearance.lowThreshold)) – \(percent(model.appearance.highThreshold))", level: .medium)
+                colorRow("Alto", detail: "\(percent(model.appearance.highThreshold)) o más", level: .high)
+            }
+
+            Section {
+                Button("Restablecer valores por defecto") { model.appearance = .standard }
+                    .disabled(model.appearance == .standard)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private var lowThreshold: Binding<Double> {
+        Binding(
+            get: { model.appearance.lowThreshold },
+            set: { value in
+                model.appearance.lowThreshold = value
+                if model.appearance.highThreshold <= value {
+                    model.appearance.highThreshold = min(value + 0.05, 1)
+                }
+            }
+        )
+    }
+
+    private var highThreshold: Binding<Double> {
+        Binding(
+            get: { model.appearance.highThreshold },
+            set: { value in
+                model.appearance.highThreshold = value
+                if model.appearance.lowThreshold >= value {
+                    model.appearance.lowThreshold = max(value - 0.05, 0.05)
+                }
+            }
+        )
+    }
+
+    private func colorRow(_ title: String, detail: String, level: RingLevel) -> some View {
+        ColorPicker(selection: colorBinding(level), supportsOpacity: false) {
+            HStack {
+                Text(title)
+                Text(detail)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func colorBinding(_ level: RingLevel) -> Binding<Color> {
+        Binding(
+            get: { model.appearance.color(level) },
+            set: { model.appearance.setCustomColor(RGBAColor($0), for: level) }
+        )
+    }
+
+    private func percent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0)).locale(HoursFormat.locale))
     }
 }
 

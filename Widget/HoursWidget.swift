@@ -10,9 +10,7 @@ struct HoursEntry: TimelineEntry {
     let hoursToday: Double
     let hoursWeek: Double
     let state: Status
-
-    var todayProgress: Double { hoursToday / Goals.dailyHours }
-    var weekProgress: Double { hoursWeek / Goals.weeklyHours }
+    var appearance: RingAppearance = .standard
 
     static let preview = HoursEntry(date: .now, hoursToday: 4.5, hoursWeek: 22, state: .live)
 }
@@ -41,11 +39,12 @@ struct HoursProvider: TimelineProvider {
     /// Pide las horas a Redmine; si falla (sin red, sin llavero…) usa la última foto que guardó la app.
     static func loadEntry() async -> HoursEntry {
         let period = StatsPeriod()
+        let appearance = SharedStore.shared.appearance
         if let credentials = CredentialsStore.load() {
             do {
                 let hours = try await StatsService(client: RedmineClient(credentials: credentials)).hours(period: period)
                 SharedStore.shared.hoursSnapshot = HoursSnapshot(hoursToday: hours.today, hoursWeek: hours.week, updatedAt: .now)
-                return HoursEntry(date: .now, hoursToday: hours.today, hoursWeek: hours.week, state: .live)
+                return HoursEntry(date: .now, hoursToday: hours.today, hoursWeek: hours.week, state: .live, appearance: appearance)
             } catch {
                 // cae al snapshot
             }
@@ -57,10 +56,11 @@ struct HoursProvider: TimelineProvider {
                 date: .now,
                 hoursToday: sameDay ? snapshot.hoursToday : 0,
                 hoursWeek: sameWeek ? snapshot.hoursWeek : 0,
-                state: .cached
+                state: .cached,
+                appearance: appearance
             )
         }
-        return HoursEntry(date: .now, hoursToday: 0, hoursWeek: 0, state: .notConfigured)
+        return HoursEntry(date: .now, hoursToday: 0, hoursWeek: 0, state: .notConfigured, appearance: appearance)
     }
 }
 
@@ -73,10 +73,10 @@ struct HoursWidget: Widget {
         StaticConfiguration(kind: kind, provider: HoursProvider()) { entry in
             HoursWidgetView(entry: entry)
                 .environment(\.locale, HoursFormat.locale)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Horas de Redmine")
-        .description("Horas registradas hoy (meta 6 h) y esta semana (meta 30 h).")
+        .description("Horas registradas hoy y esta semana, con su meta.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -97,13 +97,12 @@ struct HoursWidgetView: View {
 
 // MARK: - Ring
 
-/// Anillo como el widget de Baterías: blanco mientras avanza, verde al llegar a la meta.
+/// Anillo como el widget de Baterías, con el color según el avance hacia la meta.
 struct WidgetRing<Center: View>: View {
     let progress: Double
+    var tint: Color = .primary
     var lineWidth: CGFloat = 6
     @ViewBuilder var center: () -> Center
-
-    private var reached: Bool { progress >= 1 }
 
     var body: some View {
         ZStack {
@@ -111,7 +110,7 @@ struct WidgetRing<Center: View>: View {
                 .stroke(.primary.opacity(0.18), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(max(progress, 0), 1))
-                .stroke(reached ? Color.green : Color.primary,
+                .stroke(tint,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .opacity(progress > 0 ? 1 : 0)
@@ -147,27 +146,25 @@ struct MediumHoursView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            column(progress: entry.todayProgress, symbol: "sun.max.fill",
-                   hours: entry.hoursToday, goal: Goals.dailyHours, label: "Hoy")
-            column(progress: entry.weekProgress, symbol: "calendar",
-                   hours: entry.hoursWeek, goal: Goals.weeklyHours, label: "Semana")
+            column(metric: .today)
+            column(metric: .week)
         }
     }
 
-    private func column(progress: Double, symbol: String, hours: Double, goal: Double, label: String) -> some View {
+    private func column(metric: HoursMetric) -> some View {
         VStack(spacing: 8) {
-            WidgetRing(progress: entry.state == .notConfigured ? 0 : progress, lineWidth: 6) {
-                Image(systemName: symbol)
+            WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
+                Image(systemName: metric.symbol)
                     .font(.system(size: 22, weight: .regular))
                     .foregroundStyle(.primary)
             }
             .frame(height: 76)
             VStack(spacing: 1) {
-                Text(entry.state == .notConfigured ? "—" : HoursFormat.short(hours))
+                Text(entry.hoursText(metric))
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: hours))
-                Text("\(label) · \(HoursFormat.short(goal))")
+                    .contentTransition(.numericText(value: entry.hours(metric)))
+                Text("\(metric.label) · \(HoursFormat.short(entry.goal(metric)))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
