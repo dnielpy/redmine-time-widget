@@ -1,0 +1,123 @@
+name: RedmineTimeWidget
+
+options:
+  bundleIdPrefix: com.dnielpy
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: es
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  RedmineTimeWidget:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      - path: Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Redmine Time Widget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: "© 2026 Daniel"
+        RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+    entitlements:
+      path: App/RedmineTimeWidget.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+    settings:
+      base:
+        PRODUCT_NAME: Redmine Time Widget
+        PRODUCT_MODULE_NAME: RedmineTimeWidget
+        PRODUCT_BUNDLE_IDENTIFIER: com.dnielpy.RedmineTimeWidget
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        COMBINE_HIDPI_IMAGES: YES
+    dependencies:
+      - target: RedmineTimeWidgetExtension
+        embed: true
+        codeSign: true
+
+  RedmineTimeWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widget
+      - path: Shared
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Redmine Time Widget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/RedmineTimeWidgetExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+    settings:
+      base:
+        PRODUCT_NAME: RedmineTimeWidgetExtension
+        PRODUCT_BUNDLE_IDENTIFIER: com.dnielpy.RedmineTimeWidget.Widget
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks"
+
+  RedmineTimeWidgetTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dnielpy.RedmineTimeWidget.Tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  RedmineTimeWidget:
+    build:
+      targets:
+        RedmineTimeWidget: all
+        RedmineTimeWidgetExtension: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - RedmineTimeWidgetTests
+    archive:
+      config: Release
+  RedmineTimeWidgetExtension:
+    build:
+      targets:
+        RedmineTimeWidgetExtension: all
+        RedmineTimeWidget: all
+    run:
+      config: Debug
+      askForAppToLaunch: true

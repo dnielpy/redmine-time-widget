@@ -1,0 +1,18 @@
+# Xcode
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# Config local (Team ID)
+Config/Local.xcconfig
+
+# macOS
+.DS_Store
+
+# Generados por XcodeGen a partir de project.yml
+App/Info.plist
+Widget/Info.plist
+App/RedmineTimeWidget.entitlements
+Widget/RedmineTimeWidgetExtension.entitlements

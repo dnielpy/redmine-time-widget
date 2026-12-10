@@ -1,0 +1,10 @@
+// Ajustes compartidos por todos los targets.
+//
+// Para firmar la app (necesario para que el widget aparezca en macOS),
+// crea Config/Local.xcconfig (está en .gitignore) con tu Team ID:
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//
+// Lo encuentras en Xcode › Settings › Accounts, o en developer.apple.com › Membership.
+
+#include? "Local.xcconfig"

@@ -1,0 +1,153 @@
+import Foundation
+import Security
+
+/// App Group compartido entre la app y el widget. El identificador lleva el prefijo del Team
+/// (`ABCDE12345.com.dnielpy.redminetimewidget`) y se inyecta en el Info.plist desde project.yml.
+enum AppGroup {
+    static var identifier: String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "RTWAppGroup") as? String,
+              !value.isEmpty, !value.hasPrefix("$(")
+        else { return nil }
+        return value
+    }
+}
+
+/// Configuración no secreta + última foto de las estadísticas, en el App Group.
+final class SharedStore: @unchecked Sendable {
+    static let shared = SharedStore()
+
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults ?? AppGroup.identifier.flatMap(UserDefaults.init(suiteName:)) ?? .standard
+    }
+
+    private enum Key {
+        static let baseURL = "redmine.baseURL"
+        static let mapping = "redmine.statusMapping"
+        static let mappingIsCustom = "redmine.statusMapping.custom"
+        static let snapshot = "dashboard.snapshot"
+        static let userName = "redmine.userName"
+    }
+
+    var baseURL: URL? {
+        get { defaults.string(forKey: Key.baseURL).flatMap(URL.init(string:)) }
+        set { defaults.set(newValue?.absoluteString, forKey: Key.baseURL) }
+    }
+
+    var userName: String? {
+        get { defaults.string(forKey: Key.userName) }
+        set { defaults.set(newValue, forKey: Key.userName) }
+    }
+
+    var statusMapping: StatusMapping? {
+        get { decode(Key.mapping) }
+        set { encode(newValue, Key.mapping) }
+    }
+
+    /// true cuando el usuario tocó el mapeo en Ajustes (no se vuelve a autodetectar).
+    var mappingIsCustom: Bool {
+        get { defaults.bool(forKey: Key.mappingIsCustom) }
+        set { defaults.set(newValue, forKey: Key.mappingIsCustom) }
+    }
+
+    var snapshot: DashboardStats? {
+        get { decode(Key.snapshot) }
+        set { encode(newValue, Key.snapshot) }
+    }
+
+    func reset() {
+        for key in [Key.baseURL, Key.mapping, Key.mappingIsCustom, Key.snapshot, Key.userName] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    private func decode<T: Decodable>(_ key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private func encode<T: Encodable>(_ value: T?, _ key: String) {
+        guard let value, let data = try? JSONEncoder().encode(value) else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        defaults.set(data, forKey: key)
+    }
+}
+
+/// La API key vive en el Llavero (data protection keychain), compartida con el widget a través del App Group.
+enum KeychainStore {
+    static let service = "com.dnielpy.RedmineTimeWidget"
+    static let account = "redmine-api-key"
+
+    enum KeychainError: LocalizedError {
+        case unhandled(OSStatus)
+        var errorDescription: String? {
+            if case .unhandled(let status) = self {
+                let message = SecCopyErrorMessageString(status, nil) as String? ?? "\(status)"
+                return "No se pudo guardar la API key en el Llavero: \(message)"
+            }
+            return nil
+        }
+    }
+
+    private static func baseQuery(shared: Bool) -> [String: Any] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecUseDataProtectionKeychain as String: true,
+        ]
+        if shared, let group = AppGroup.identifier {
+            query[kSecAttrAccessGroup as String] = group
+        }
+        return query
+    }
+
+    static func save(_ apiKey: String) throws {
+        delete()
+        let data = Data(apiKey.utf8)
+        var status = add(data, shared: true)
+        if status == errSecMissingEntitlement {
+            // Sin App Group (p. ej. sin firmar): se guarda solo para la app.
+            status = add(data, shared: false)
+        }
+        guard status == errSecSuccess else { throw KeychainError.unhandled(status) }
+    }
+
+    private static func add(_ data: Data, shared: Bool) -> OSStatus {
+        var query = baseQuery(shared: shared)
+        query[kSecValueData as String] = data
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        query[kSecAttrLabel as String] = "Redmine Time Widget – API key"
+        return SecItemAdd(query as CFDictionary, nil)
+    }
+
+    static func load() -> String? {
+        for shared in [true, false] {
+            var query = baseQuery(shared: shared)
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+            var item: CFTypeRef?
+            if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+               let data = item as? Data, let key = String(data: data, encoding: .utf8), !key.isEmpty {
+                return key
+            }
+        }
+        return nil
+    }
+
+    static func delete() {
+        SecItemDelete(baseQuery(shared: true) as CFDictionary)
+        SecItemDelete(baseQuery(shared: false) as CFDictionary)
+    }
+}
+
+/// Lo que hace falta para hablar con Redmine, leído del App Group + Llavero.
+enum CredentialsStore {
+    static func load(store: SharedStore = .shared) -> RedmineCredentials? {
+        guard let url = store.baseURL, let key = KeychainStore.load() else { return nil }
+        return RedmineCredentials(baseURL: url, apiKey: key)
+    }
+}
