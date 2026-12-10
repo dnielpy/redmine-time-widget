@@ -145,8 +145,12 @@ enum KeychainStore {
         throw KeychainError.unhandled(lastStatus)
     }
 
+    /// El widget (.appex) no lee el llavero clásico: macOS mostraría un diálogo pidiendo permiso.
+    private static var isExtension: Bool { Bundle.main.bundleURL.pathExtension == "appex" }
+
     static func load() -> String? {
         for variant in Variant.allCases {
+            if variant == .legacy && isExtension { continue }
             guard var query = query(variant) else { continue }
             query[kSecReturnData as String] = true
             query[kSecMatchLimit as String] = kSecMatchLimitOne
