@@ -1,0 +1,77 @@
+import AppKit
+import SwiftUI
+import XCTest
+
+/// Renderiza las vistas a PNG y las imprime en base64 (prefijo SNAP:) para revisarlas desde CI.
+@MainActor
+final class SnapshotTests: XCTestCase {
+    private func emit<V: View>(_ name: String, _ view: V, scheme: ColorScheme = .dark) {
+        let renderer = ImageRenderer(content: view.environment(\.colorScheme, scheme))
+        renderer.scale = 2
+        guard let image = renderer.nsImage,
+              let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:])
+        else { return XCTFail("No se pudo renderizar \(name)") }
+        guard ProcessInfo.processInfo.environment["SNAPSHOTS"] == "1" else { return }
+        let b64 = png.base64EncodedString()
+        var index = 0
+        var start = b64.startIndex
+        while start < b64.endIndex {
+            let end = b64.index(start, offsetBy: 4000, limitedBy: b64.endIndex) ?? b64.endIndex
+            print("SNAP:\(name):\(index):\(b64[start..<end])")
+            start = end
+            index += 1
+        }
+    }
+
+    private var wallpaper: some View {
+        LinearGradient(colors: [Color(red: 0.10, green: 0.16, blue: 0.30), Color(red: 0.30, green: 0.12, blue: 0.28)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private func widget<V: View>(_ content: V, width: CGFloat) -> some View {
+        content
+            .padding(16)
+            .frame(width: width, height: 170)
+            .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.15)))
+            .padding(24)
+            .background(wallpaper)
+    }
+
+    func testWidgets() {
+        emit("widget_small", widget(SmallHoursView(entry: .preview), width: 170))
+        emit("widget_small_done", widget(SmallHoursView(entry: HoursEntry(date: .now, hoursToday: 6.5, hoursWeek: 30, state: .live)), width: 170))
+        emit("widget_medium", widget(MediumHoursView(entry: .preview), width: 364))
+    }
+
+    func testDashboard() {
+        let stats = DashboardStats.placeholder
+        let content = VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Hola, Daniel").font(.largeTitle.weight(.bold))
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
+                    .font(.title3).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 16) {
+                HoursCard(title: "Hoy", systemImage: "sun.max.fill", hours: stats.hoursToday, goal: Goals.dailyHours, tint: .orange)
+                HoursCard(title: "Esta semana", systemImage: "calendar", hours: stats.hoursWeek, goal: Goals.weeklyHours, tint: .blue)
+            }
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                GridRow {
+                    StatTile(title: "Resueltos hoy", value: stats.resolvedToday, systemImage: "checkmark.circle.fill", tint: .green)
+                    StatTile(title: "Resueltos esta semana", value: stats.resolvedWeek, systemImage: "checkmark.seal.fill", tint: .mint)
+                }
+                GridRow {
+                    StatTile(title: "En progreso", value: stats.inProgress, systemImage: "circle.lefthalf.filled", tint: .indigo)
+                    StatTile(title: "Por hacer", value: stats.toDo, systemImage: "circle.dashed", tint: .gray)
+                }
+            }
+        }
+        .padding(28)
+        .frame(width: 620)
+        emit("dashboard_dark", content.background(Color(white: 0.13)), scheme: .dark)
+        emit("dashboard_light", content.background(Color(white: 0.94)), scheme: .light)
+    }
+}

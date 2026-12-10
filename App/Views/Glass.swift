@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Fondo translúcido de toda la ventana (deja ver el escritorio desenfocado, como los paneles del sistema).
 struct VisualEffectBackground: NSViewRepresentable {
-    var material: NSVisualEffectView.Material = .hudWindow
+    var material: NSVisualEffectView.Material = .sidebar
     var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
 
     func makeNSView(context: Context) -> NSVisualEffectView {

@@ -27,14 +27,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | grep -E "error:|warning:|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Tests
+        env:
+          TEST_RUNNER_SNAPSHOTS: "1"
         run: |
           set -o pipefail
           xcodebuild -project RedmineTimeWidget.xcodeproj -scheme RedmineTimeWidget \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" test 2>&1 | tee test.log | grep -E "error:|Test Case|failed|passed|TEST" || true
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" test 2>&1 | tee test.log | grep -E "error:|Test Case|failed|passed|TEST|^SNAP:" || true
+          grep -h "^SNAP:" test.log > snapshots.txt || true
           grep -q "TEST SUCCEEDED" test.log
       - name: Logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: logs
-          path: "*.log"
+          path: |
+            *.log
+            snapshots.txt

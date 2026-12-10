@@ -94,6 +94,18 @@ targets:
     sources:
       - path: Tests
       - path: Shared
+      # Vistas para los tests de snapshot (sin los puntos de entrada @main)
+      - path: App
+        excludes:
+          - RedmineTimeWidgetApp.swift
+          - Assets.xcassets
+          - "*.plist"
+          - "*.entitlements"
+      - path: Widget
+        excludes:
+          - RedmineTimeWidgetBundle.swift
+          - "*.plist"
+          - "*.entitlements"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.dnielpy.RedmineTimeWidget.Tests

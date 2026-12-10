@@ -45,7 +45,9 @@ struct DashboardView: View {
             footer
         }
         .redacted(reason: isPlaceholder && model.isLoading ? .placeholder : [])
-        .padding(28)
+        .padding(.horizontal, 28)
+        .padding(.bottom, 24)
+        .padding(.top, 44) // deja sitio a los botones de semáforo (barra de título oculta)
         .frame(width: 620)
         .task {
             await model.refresh()

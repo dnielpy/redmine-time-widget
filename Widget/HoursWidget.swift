@@ -112,96 +112,80 @@ struct WidgetRing<Center: View>: View {
                 .stroke(reached ? Color.green : Color.primary,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
+                .opacity(progress > 0 ? 1 : 0)
                 .widgetAccentable()
             center()
         }
         .padding(lineWidth / 2)
+        .aspectRatio(1, contentMode: .fit)
     }
 }
 
-// MARK: - Small (2 anillos + valores)
+// MARK: - Small (igual que el widget de Baterías: cuadrícula 2×2 de anillos con icono)
 
 struct SmallHoursView: View {
     let entry: HoursEntry
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                column(progress: entry.todayProgress, symbol: "sun.max.fill",
-                       value: entry.hoursToday, label: "Hoy")
-                column(progress: entry.weekProgress, symbol: "calendar",
-                       value: entry.hoursWeek, label: "Semana")
+        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+            GridRow {
+                slot(progress: entry.todayProgress, symbol: "sun.max.fill")
+                    .accessibilityLabel("Hoy: \(HoursFormat.short(entry.hoursToday)) de \(HoursFormat.short(Goals.dailyHours))")
+                slot(progress: entry.weekProgress, symbol: "calendar")
+                    .accessibilityLabel("Semana: \(HoursFormat.short(entry.hoursWeek)) de \(HoursFormat.short(Goals.weeklyHours))")
             }
-            if entry.state == .notConfigured {
-                Text("Abre la app para conectar")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            GridRow {
+                // Huecos libres para próximas estadísticas, como los anillos vacíos de Baterías.
+                WidgetRing(progress: 0, lineWidth: 6) { EmptyView() }
+                WidgetRing(progress: 0, lineWidth: 6) { EmptyView() }
             }
         }
-        .padding(2)
+        .accessibilityElement(children: .contain)
     }
 
-    private func column(progress: Double, symbol: String, value: Double, label: String) -> some View {
-        VStack(spacing: 6) {
-            WidgetRing(progress: progress, lineWidth: 6) {
-                Image(systemName: progress >= 1 ? "checkmark" : symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(progress >= 1 ? Color.green : Color.primary)
-            }
-            .frame(width: 58, height: 58)
-            VStack(spacing: 0) {
-                Text(entry.state == .notConfigured ? "—" : HoursFormat.short(value))
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: value))
-                Text(label)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
+    private func slot(progress: Double, symbol: String) -> some View {
+        WidgetRing(progress: entry.state == .notConfigured ? 0 : progress, lineWidth: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(.primary)
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
-// MARK: - Medium (anillos con detalle)
+// MARK: - Medium (como Baterías mediano: anillos en fila con el valor debajo)
 
 struct MediumHoursView: View {
     let entry: HoursEntry
 
     var body: some View {
-        HStack(spacing: 18) {
-            block(title: "Hoy", symbol: "sun.max.fill", hours: entry.hoursToday,
-                  goal: Goals.dailyHours, progress: entry.todayProgress)
-            Divider().opacity(0.4)
-            block(title: "Semana", symbol: "calendar", hours: entry.hoursWeek,
-                  goal: Goals.weeklyHours, progress: entry.weekProgress)
+        HStack(spacing: 0) {
+            column(progress: entry.todayProgress, symbol: "sun.max.fill",
+                   hours: entry.hoursToday, goal: Goals.dailyHours, label: "Hoy")
+            column(progress: entry.weekProgress, symbol: "calendar",
+                   hours: entry.hoursWeek, goal: Goals.weeklyHours, label: "Semana")
         }
-        .padding(.horizontal, 4)
     }
 
-    private func block(title: String, symbol: String, hours: Double, goal: Double, progress: Double) -> some View {
-        HStack(spacing: 12) {
-            WidgetRing(progress: progress, lineWidth: 8) {
-                Text(HoursFormat.percent(hours, goal: goal))
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.7)
+    private func column(progress: Double, symbol: String, hours: Double, goal: Double, label: String) -> some View {
+        VStack(spacing: 8) {
+            WidgetRing(progress: entry.state == .notConfigured ? 0 : progress, lineWidth: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(.primary)
             }
-            .frame(width: 70, height: 70)
-            VStack(alignment: .leading, spacing: 2) {
-                Label(title, systemImage: symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Text(entry.state == .notConfigured ? "—" : HoursFormat.number(hours))
-                    .font(.system(size: 26, weight: .semibold, design: .rounded))
+            .frame(height: 76)
+            VStack(spacing: 1) {
+                Text(entry.state == .notConfigured ? "—" : HoursFormat.short(hours))
+                    .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: hours))
-                Text("de \(HoursFormat.short(goal))")
+                Text("\(label) · \(HoursFormat.short(goal))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
