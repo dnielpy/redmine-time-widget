@@ -28,6 +28,7 @@ struct OnboardingView: View {
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 16) {
@@ -48,6 +49,7 @@ struct OnboardingView: View {
                 }
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
             .glassCard()
@@ -57,6 +59,7 @@ struct OnboardingView: View {
                     .font(.callout)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
 

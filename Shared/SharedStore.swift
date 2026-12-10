@@ -76,7 +76,13 @@ final class SharedStore: @unchecked Sendable {
     }
 }
 
-/// La API key vive en el Llavero (data protection keychain), compartida con el widget a través del App Group.
+/// La API key vive en el Llavero.
+///
+/// Orden de intentos al guardar:
+/// 1. Llavero moderno (data protection) en el grupo compartido con el widget (`keychain-access-groups`).
+/// 2. Llavero moderno solo para la app.
+/// 3. Llavero clásico del inicio de sesión (si la firma no trae perfil de aprovisionamiento).
+/// En los casos 2 y 3 el widget no ve la clave y muestra la última foto que guardó la app.
 enum KeychainStore {
     static let service = "com.dnielpy.RedmineTimeWidget"
     static let account = "redmine-api-key"
@@ -86,21 +92,38 @@ enum KeychainStore {
         var errorDescription: String? {
             if case .unhandled(let status) = self {
                 let message = SecCopyErrorMessageString(status, nil) as String? ?? "\(status)"
-                return "No se pudo guardar la API key en el Llavero: \(message)"
+                return "No se pudo guardar la API key en el Llavero: \(message) (\(status))"
             }
             return nil
         }
     }
 
-    private static func baseQuery(shared: Bool) -> [String: Any] {
+    private enum Variant: CaseIterable {
+        case sharedGroup, dataProtection, legacy
+    }
+
+    static var sharedGroup: String? {
+        guard let value = Bundle.main.object(forInfoDictionaryKey: "RTWKeychainGroup") as? String,
+              !value.isEmpty, !value.hasPrefix("$("), !value.hasPrefix(".")
+        else { return nil }
+        return value
+    }
+
+    private static func query(_ variant: Variant) -> [String: Any]? {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecUseDataProtectionKeychain as String: true,
         ]
-        if shared, let group = AppGroup.identifier {
+        switch variant {
+        case .sharedGroup:
+            guard let group = sharedGroup else { return nil }
+            query[kSecUseDataProtectionKeychain as String] = true
             query[kSecAttrAccessGroup as String] = group
+        case .dataProtection:
+            query[kSecUseDataProtectionKeychain as String] = true
+        case .legacy:
+            break
         }
         return query
     }
@@ -108,25 +131,23 @@ enum KeychainStore {
     static func save(_ apiKey: String) throws {
         delete()
         let data = Data(apiKey.utf8)
-        var status = add(data, shared: true)
-        if status == errSecMissingEntitlement {
-            // Sin App Group (p. ej. sin firmar): se guarda solo para la app.
-            status = add(data, shared: false)
+        var lastStatus: OSStatus = errSecSuccess
+        for variant in Variant.allCases {
+            guard var query = query(variant) else { continue }
+            query[kSecValueData as String] = data
+            query[kSecAttrLabel as String] = "Redmine Time Widget – API key"
+            if variant != .legacy {
+                query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            }
+            lastStatus = SecItemAdd(query as CFDictionary, nil)
+            if lastStatus == errSecSuccess { return }
         }
-        guard status == errSecSuccess else { throw KeychainError.unhandled(status) }
-    }
-
-    private static func add(_ data: Data, shared: Bool) -> OSStatus {
-        var query = baseQuery(shared: shared)
-        query[kSecValueData as String] = data
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        query[kSecAttrLabel as String] = "Redmine Time Widget – API key"
-        return SecItemAdd(query as CFDictionary, nil)
+        throw KeychainError.unhandled(lastStatus)
     }
 
     static func load() -> String? {
-        for shared in [true, false] {
-            var query = baseQuery(shared: shared)
+        for variant in Variant.allCases {
+            guard var query = query(variant) else { continue }
             query[kSecReturnData as String] = true
             query[kSecMatchLimit as String] = kSecMatchLimitOne
             var item: CFTypeRef?
@@ -139,8 +160,9 @@ enum KeychainStore {
     }
 
     static func delete() {
-        SecItemDelete(baseQuery(shared: true) as CFDictionary)
-        SecItemDelete(baseQuery(shared: false) as CFDictionary)
+        for variant in Variant.allCases {
+            if let query = query(variant) { SecItemDelete(query as CFDictionary) }
+        }
     }
 }
 

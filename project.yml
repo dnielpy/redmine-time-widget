@@ -37,6 +37,7 @@ targets:
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: "© 2026 Daniel"
         RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+        RTWKeychainGroup: $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
     entitlements:
       path: App/RedmineTimeWidget.entitlements
       properties:
@@ -44,6 +45,8 @@ targets:
         com.apple.security.network.client: true
         com.apple.security.application-groups:
           - $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
     settings:
       base:
         PRODUCT_NAME: Redmine Time Widget
@@ -72,6 +75,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+        RTWKeychainGroup: $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
@@ -81,6 +85,8 @@ targets:
         com.apple.security.network.client: true
         com.apple.security.application-groups:
           - $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
     settings:
       base:
         PRODUCT_NAME: RedmineTimeWidgetExtension
