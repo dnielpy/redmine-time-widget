@@ -137,27 +137,28 @@ struct SmallCaptionsView: View {
 }
 
 struct SmallListView: View {
+    static let margin: CGFloat = 12
+
     let entry: HoursEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
-                HStack(spacing: 8) {
-                    WidgetRing(progress: entry.progress(metric), lineWidth: 5) {
-                        MetricIcon(metric: metric, size: 15)
+                HStack(spacing: 10) {
+                    WidgetRing(progress: entry.progress(metric), lineWidth: 6) {
+                        MetricIcon(metric: metric, size: 20)
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(width: 62, height: 62)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(entry.hoursText(metric))
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.system(size: 24, weight: .semibold))
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text("\(metric.label) · \(HoursFormat.short(metric.goal))")
-                            .font(.system(size: 11))
+                        Text(metric.label)
+                            .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
                     Spacer(minLength: 0)
                 }
@@ -166,6 +167,7 @@ struct SmallListView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(Self.margin)
     }
 }
 
@@ -248,11 +250,18 @@ enum CaptionsStyle: SmallHoursStyle {
     static func view(_ entry: HoursEntry) -> some View { SmallCaptionsView(entry: entry) }
 }
 
-enum ListStyle: SmallHoursStyle {
-    static let kind = "RedmineHoursList"
-    static let displayName = "Horas · Lista"
-    static let summary = "Hoy y la semana en filas, con las horas al lado del anillo."
-    static func view(_ entry: HoursEntry) -> some View { SmallListView(entry: entry) }
+struct SmallListWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RedmineHoursList", provider: HoursProvider()) { entry in
+            SmallListView(entry: entry)
+                .environment(\.locale, HoursFormat.locale)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Horas · Lista")
+        .description("Hoy y la semana en filas, con las horas al lado del anillo.")
+        .supportedFamilies([.systemSmall])
+        .contentMarginsDisabled()
+    }
 }
 
 enum ConcentricStyle: SmallHoursStyle {
@@ -261,3 +270,4 @@ enum ConcentricStyle: SmallHoursStyle {
     static let summary = "Anillos concéntricos (fuera la semana, dentro hoy) con las horas abajo."
     static func view(_ entry: HoursEntry) -> some View { SmallConcentricView(entry: entry) }
 }
+

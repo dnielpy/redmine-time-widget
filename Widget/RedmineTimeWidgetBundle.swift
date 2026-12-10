@@ -8,7 +8,7 @@ struct RedmineTimeWidgetBundle: WidgetBundle {
         SmallHoursWidget<IconsStyle>()
         SmallHoursWidget<PercentStyle>()
         SmallHoursWidget<CaptionsStyle>()
-        SmallHoursWidget<ListStyle>()
+        SmallListWidget()
         SmallHoursWidget<ConcentricStyle>()
     }
 }

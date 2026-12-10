@@ -30,9 +30,9 @@ final class SnapshotTests: XCTestCase {
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    private func widget<V: View>(_ content: V, width: CGFloat) -> some View {
+    private func widget<V: View>(_ content: V, width: CGFloat, margin: CGFloat = 16) -> some View {
         content
-            .padding(16)
+            .padding(margin)
             .frame(width: width, height: 170)
             .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.15)))
@@ -51,8 +51,9 @@ final class SnapshotTests: XCTestCase {
             ("6_concentrico", { AnyView(SmallConcentricView(entry: $0)) }),
         ]
         for (name, make) in small {
-            emit("small_\(name)", widget(make(.preview), width: 170))
-            emit("small_\(name)_meta", widget(make(done), width: 170))
+            let margin: CGFloat = name == "5_lista" ? 0 : 16
+            emit("small_\(name)", widget(make(.preview), width: 170, margin: margin))
+            emit("small_\(name)_meta", widget(make(done), width: 170, margin: margin))
         }
         emit("widget_medium", widget(MediumHoursView(entry: .preview), width: 364))
     }
