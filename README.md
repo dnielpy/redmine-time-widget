@@ -4,9 +4,15 @@
 
 App nativa de macOS (SwiftUI + WidgetKit) que muestra tus estadísticas de Redmine de un vistazo, con un widget de escritorio translúcido de anillos al estilo del widget de Baterías de Apple.
 
+<p align="center">
+  <img src="docs/widget-small.png" width="200" alt="Widget pequeño">
+  <img src="docs/widget-medium.png" width="380" alt="Widget mediano">
+</p>
+<p align="center"><img src="docs/dashboard.png" width="620" alt="Dashboard"></p>
+
 ## Qué hace (v1)
 
-**Dashboard** (ventana con fondo de vidrio, SF Symbols y materiales del sistema):
+**Dashboard** (ventana translúcida, SF Symbols y tarjetas al estilo de Ajustes del Sistema):
 
 | Estadística | Cómo se calcula |
 | --- | --- |
@@ -26,7 +32,7 @@ Los anillos de horas llegan al 100 % con **6 h al día** y **30 h a la semana**,
 
 ## Requisitos
 
-- macOS 14 Sonoma o superior (en macOS 26 Tahoe las tarjetas usan Liquid Glass)
+- macOS 14 Sonoma o superior
 - Xcode 15 o superior (recomendado Xcode 26)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - Un Apple ID en Xcode (sirve el gratuito) para firmar: **macOS no muestra widgets de apps sin firmar**
