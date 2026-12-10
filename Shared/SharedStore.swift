@@ -28,6 +28,7 @@ final class SharedStore: @unchecked Sendable {
         static let mappingIsCustom = "redmine.statusMapping.custom"
         static let snapshot = "dashboard.snapshot"
         static let userName = "redmine.userName"
+        static let hours = "widget.hoursSnapshot"
     }
 
     var baseURL: URL? {
@@ -56,8 +57,18 @@ final class SharedStore: @unchecked Sendable {
         set { encode(newValue, Key.snapshot) }
     }
 
+    var hoursSnapshot: HoursSnapshot? {
+        get { decode(Key.hours) }
+        set { encode(newValue, Key.hours) }
+    }
+
+    var latestHours: HoursSnapshot? {
+        let fromDashboard = snapshot.map { HoursSnapshot(hoursToday: $0.hoursToday, hoursWeek: $0.hoursWeek, updatedAt: $0.updatedAt) }
+        return [hoursSnapshot, fromDashboard].compactMap { $0 }.max { $0.updatedAt < $1.updatedAt }
+    }
+
     func reset() {
-        for key in [Key.baseURL, Key.mapping, Key.mappingIsCustom, Key.snapshot, Key.userName] {
+        for key in [Key.baseURL, Key.mapping, Key.mappingIsCustom, Key.snapshot, Key.userName, Key.hours] {
             defaults.removeObject(forKey: key)
         }
     }

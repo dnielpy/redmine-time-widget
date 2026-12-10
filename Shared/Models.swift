@@ -96,6 +96,12 @@ struct DashboardStats: Codable, Equatable, Sendable {
     )
 }
 
+struct HoursSnapshot: Codable, Equatable, Sendable {
+    var hoursToday: Double
+    var hoursWeek: Double
+    var updatedAt: Date
+}
+
 /// Qué estados de Redmine cuentan como "En progreso", "Por hacer" y "Resuelto".
 /// Cada Redmine nombra sus estados distinto, así que se detecta automáticamente y se puede ajustar en Ajustes.
 struct StatusMapping: Codable, Equatable, Sendable {

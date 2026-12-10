@@ -51,9 +51,9 @@ struct DashboardView: View {
         .frame(width: 620)
         .task {
             await model.refresh()
-            // Mientras la ventana esté abierta, refresca cada 5 minutos.
+            // Mientras la ventana esté abierta, refresca cada 20 minutos.
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(300))
+                try? await Task.sleep(for: .seconds(1200))
                 await model.refresh()
             }
         }
@@ -104,8 +104,8 @@ struct DashboardView: View {
                 Text(error)
                     .lineLimit(2)
             } else if let updated = model.stats?.updatedAt {
-                Image(systemName: "checkmark.icloud")
-                Text("Actualizado \(updated, style: .relative)")
+                Image(systemName: "clock")
+                Text("Última lectura hace \(updated, style: .relative)")
             }
             Spacer()
             Text("Meta: \(HoursFormat.short(Goals.dailyHours)) al día · \(HoursFormat.short(Goals.weeklyHours)) a la semana")

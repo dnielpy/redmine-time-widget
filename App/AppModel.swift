@@ -106,10 +106,11 @@ final class AppModel {
             let stats = try await StatsService(client: client).dashboard(me: user.id, mapping: mapping)
             self.stats = stats
             store.snapshot = stats
+            store.hoursSnapshot = HoursSnapshot(hoursToday: stats.hoursToday, hoursWeek: stats.hoursWeek, updatedAt: stats.updatedAt)
             errorMessage = nil
             WidgetCenter.shared.reloadAllTimelines()
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = stats == nil ? error.localizedDescription : nil
         }
     }
 

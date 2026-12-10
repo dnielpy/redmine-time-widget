@@ -41,8 +41,19 @@ final class SnapshotTests: XCTestCase {
     }
 
     func testWidgets() {
-        emit("widget_small", widget(SmallHoursView(entry: .preview), width: 170))
-        emit("widget_small_done", widget(SmallHoursView(entry: HoursEntry(date: .now, hoursToday: 6.5, hoursWeek: 30, state: .live)), width: 170))
+        let done = HoursEntry(date: .now, hoursToday: 6.5, hoursWeek: 30, state: .live)
+        let small: [(String, (HoursEntry) -> AnyView)] = [
+            ("1_horas", { AnyView(SmallHoursView(entry: $0)) }),
+            ("2_iconos", { AnyView(SmallIconsView(entry: $0)) }),
+            ("3_porcentaje", { AnyView(SmallPercentView(entry: $0)) }),
+            ("4_debajo", { AnyView(SmallCaptionsView(entry: $0)) }),
+            ("5_lista", { AnyView(SmallListView(entry: $0)) }),
+            ("6_concentrico", { AnyView(SmallConcentricView(entry: $0)) }),
+        ]
+        for (name, make) in small {
+            emit("small_\(name)", widget(make(.preview), width: 170))
+            emit("small_\(name)_meta", widget(make(done), width: 170))
+        }
         emit("widget_medium", widget(MediumHoursView(entry: .preview), width: 364))
     }
 

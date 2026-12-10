@@ -32,8 +32,8 @@ struct HoursProvider: TimelineProvider {
         Task {
             let entry = await Self.loadEntry()
             let period = StatsPeriod()
-            // Cada 15 minutos, y justo a medianoche para que "hoy" vuelva a cero.
-            let next = min(Date.now.addingTimeInterval(15 * 60), period.nextMidnight.addingTimeInterval(5))
+            // Cada 20 minutos, y justo a medianoche para que "hoy" vuelva a cero.
+            let next = min(Date.now.addingTimeInterval(20 * 60), period.nextMidnight.addingTimeInterval(5))
             completion(Timeline(entries: [entry], policy: .after(next)))
         }
     }
@@ -44,12 +44,13 @@ struct HoursProvider: TimelineProvider {
         if let credentials = CredentialsStore.load() {
             do {
                 let hours = try await StatsService(client: RedmineClient(credentials: credentials)).hours(period: period)
+                SharedStore.shared.hoursSnapshot = HoursSnapshot(hoursToday: hours.today, hoursWeek: hours.week, updatedAt: .now)
                 return HoursEntry(date: .now, hoursToday: hours.today, hoursWeek: hours.week, state: .live)
             } catch {
                 // cae al snapshot
             }
         }
-        if let snapshot = SharedStore.shared.snapshot {
+        if let snapshot = SharedStore.shared.latestHours {
             let sameDay = period.calendar.isDate(snapshot.updatedAt, inSameDayAs: period.now)
             let sameWeek = snapshot.updatedAt >= period.weekStart
             return HoursEntry(
@@ -122,33 +123,19 @@ struct WidgetRing<Center: View>: View {
     }
 }
 
-// MARK: - Small (igual que el widget de Baterías: cuadrícula 2×2 de anillos con icono)
+// MARK: - Small (dos anillos con las horas en el centro)
 
 struct SmallHoursView: View {
     let entry: HoursEntry
 
     var body: some View {
-        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-            GridRow {
-                slot(progress: entry.todayProgress, symbol: "sun.max.fill")
-                    .accessibilityLabel("Hoy: \(HoursFormat.short(entry.hoursToday)) de \(HoursFormat.short(Goals.dailyHours))")
-                slot(progress: entry.weekProgress, symbol: "calendar")
-                    .accessibilityLabel("Semana: \(HoursFormat.short(entry.hoursWeek)) de \(HoursFormat.short(Goals.weeklyHours))")
-            }
-            GridRow {
-                // Huecos libres para próximas estadísticas, como los anillos vacíos de Baterías.
-                WidgetRing(progress: 0, lineWidth: 6) { EmptyView() }
-                WidgetRing(progress: 0, lineWidth: 6) { EmptyView() }
-            }
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func slot(progress: Double, symbol: String) -> some View {
-        WidgetRing(progress: entry.state == .notConfigured ? 0 : progress, lineWidth: 6) {
-            Image(systemName: symbol)
-                .font(.system(size: 20, weight: .regular))
-                .foregroundStyle(.primary)
+        SmallRingsRow(entry: entry) { metric in
+            Text(entry.hoursText(metric))
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 6)
         }
     }
 }
