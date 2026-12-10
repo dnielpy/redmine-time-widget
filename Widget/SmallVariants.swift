@@ -39,6 +39,10 @@ extension HoursEntry {
         return hours(metric) / goal(metric)
     }
 
+    func level(_ metric: HoursMetric) -> RingLevel {
+        state == .notConfigured ? .medium : appearance.level(forProgress: progress(metric))
+    }
+
     func tint(_ metric: HoursMetric) -> Color {
         appearance.color(forProgress: progress(metric))
     }
@@ -75,14 +79,13 @@ struct SmallRingsRow<Center: View>: View {
     }
 }
 
-private struct MetricIcon: View {
+struct MetricFace: View {
+    let entry: HoursEntry
     let metric: HoursMetric
-    var size: CGFloat = 20
+    var size: CGFloat = 22
 
     var body: some View {
-        Image(systemName: metric.symbol)
-            .font(.system(size: size, weight: .regular))
-            .foregroundStyle(.primary)
+        FaceGlyph(level: entry.level(metric), size: size)
     }
 }
 
@@ -92,7 +95,7 @@ struct SmallIconsView: View {
     let entry: HoursEntry
 
     var body: some View {
-        SmallRingsRow(entry: entry) { MetricIcon(metric: $0) }
+        SmallRingsRow(entry: entry) { MetricFace(entry: entry, metric: $0, size: 26) }
     }
 }
 
@@ -119,7 +122,7 @@ struct SmallCaptionsView: View {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
                 VStack(spacing: 6) {
                     WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
-                        MetricIcon(metric: metric, size: 18)
+                        MetricFace(entry: entry, metric: metric, size: 24)
                     }
                     VStack(spacing: 0) {
                         Text(entry.hoursText(metric))
@@ -151,7 +154,7 @@ struct SmallListView: View {
             ForEach(HoursMetric.allCases, id: \.self) { metric in
                 HStack(spacing: 10) {
                     WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
-                        MetricIcon(metric: metric, size: 20)
+                        MetricFace(entry: entry, metric: metric, size: 26)
                     }
                     .frame(width: 62, height: 62)
                     VStack(alignment: .leading, spacing: 0) {

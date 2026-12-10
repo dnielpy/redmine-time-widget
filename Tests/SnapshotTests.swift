@@ -63,6 +63,8 @@ final class SnapshotTests: XCTestCase {
         ]
         for (percent, entry) in levels {
             emit("color_\(percent)", widget(SmallHoursView(entry: entry), width: 170))
+            emit("faces_\(percent)", widget(SmallIconsView(entry: entry), width: 170))
+            emit("faces_medium_\(percent)", widget(MediumHoursView(entry: entry), width: 364))
         }
     }
 

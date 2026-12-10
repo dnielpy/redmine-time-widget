@@ -154,9 +154,7 @@ struct MediumHoursView: View {
     private func column(metric: HoursMetric) -> some View {
         VStack(spacing: 8) {
             WidgetRing(progress: entry.progress(metric), tint: entry.tint(metric), lineWidth: 6) {
-                Image(systemName: metric.symbol)
-                    .font(.system(size: 22, weight: .regular))
-                    .foregroundStyle(.primary)
+                MetricFace(entry: entry, metric: metric, size: 30)
             }
             .frame(height: 76)
             VStack(spacing: 1) {
