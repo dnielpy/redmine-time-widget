@@ -19,6 +19,9 @@ settings:
     CODE_SIGN_STYLE: Automatic
     ENABLE_HARDENED_RUNTIME: YES
     DEAD_CODE_STRIPPING: YES
+    # Grupos compartidos app ⇄ widget. scripts/build-release.sh los vacía en builds ad-hoc.
+    RTW_APP_GROUP: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
+    RTW_KEYCHAIN_GROUP: $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
 
 targets:
   RedmineTimeWidget:
@@ -36,8 +39,8 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSHumanReadableCopyright: "© 2026 Daniel"
-        RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
-        RTWKeychainGroup: $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
+        RTWAppGroup: $(RTW_APP_GROUP)
+        RTWKeychainGroup: $(RTW_KEYCHAIN_GROUP)
     entitlements:
       path: App/RedmineTimeWidget.entitlements
       properties:
@@ -74,8 +77,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
-        RTWAppGroup: $(TeamIdentifierPrefix)com.dnielpy.redminetimewidget
-        RTWKeychainGroup: $(AppIdentifierPrefix)com.dnielpy.redminetimewidget.shared
+        RTWAppGroup: $(RTW_APP_GROUP)
+        RTWKeychainGroup: $(RTW_KEYCHAIN_GROUP)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

@@ -30,14 +30,45 @@ Los anillos de horas llegan al 100 % con **6 h al día** y **30 h a la semana**,
 
 **Ajustes (⌘,):** cuenta, cerrar sesión y qué estados cuentan como *En progreso*, *Por hacer* y *Resuelto*. Se detectan solos por nombre (IN PROGRESS, NEW, To Do, DONE, RELEASE READY, CLOSED…), pero se pueden ajustar si tu Redmine usa otros nombres.
 
-## Requisitos
+## Descargar (sin compilar)
+
+Descarga el `.zip` de la última versión en **[Releases](https://github.com/dnielpy/redmine-time-widget/releases/latest)**, descomprímelo y arrastra **Redmine Time Widget.app** a `/Aplicaciones`.
+
+Hay dos tipos de build, según cómo se haya firmado:
+
+| Archivo | Firma | Qué funciona |
+| --- | --- | --- |
+| `RedmineTimeWidget-X.Y.Z.zip` | Developer ID + notarizada por Apple | App y widget. Se abre sin avisos. |
+| `RedmineTimeWidget-X.Y.Z-adhoc.zip` | Ad-hoc (sin cuenta de Apple de pago) | Solo la app (dashboard). macOS **no muestra el widget** de apps sin firma de Apple. |
+
+### Abrir un build ad-hoc
+
+macOS bloqueará la app la primera vez ("no se puede verificar el desarrollador"). Para abrirla:
+
+1. Haz doble clic en la app y pulsa **OK** en el aviso.
+2. Ve a **Ajustes del Sistema › Privacidad y seguridad**, baja hasta *Seguridad* y pulsa **Abrir igualmente** junto a "Redmine Time Widget". Confirma con tu contraseña.
+
+> En macOS 15 Sequoia y posteriores ya no basta con clic derecho › Abrir: hay que usar *Abrir igualmente*. En macOS 14 sí sirve **clic derecho › Abrir › Abrir**.
+
+O, desde Terminal, quita la cuarentena y ábrela:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Redmine Time Widget.app"
+open "/Applications/Redmine Time Widget.app"
+```
+
+¿Quieres también el widget sin build notarizado? Compílala tú con tu Apple ID gratuito (abajo): tarda unos minutos.
+
+## Compilar tú mismo
+
+### Requisitos
 
 - macOS 14 Sonoma o superior
 - Xcode 15 o superior (recomendado Xcode 26)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - Un Apple ID en Xcode (sirve el gratuito) para firmar: **macOS no muestra widgets de apps sin firmar**
 
-## Compilar e instalar
+### Compilar e instalar
 
 ```bash
 git clone https://github.com/dnielpy/redmine-time-widget.git
@@ -55,7 +86,7 @@ En Xcode, elige el esquema **RedmineTimeWidget** y pulsa **⌘R**. La primera ve
 
 Para tenerla instalada de verdad: **Product › Archive › Distribute App › Custom › Copy App** y arrastra `Redmine Time Widget.app` a `/Aplicaciones`. (O `make build` y copia la app de `build/Build/Products/Release/`.)
 
-### Añadir el widget
+## Añadir el widget
 
 1. Abre la app una vez y conéctate a Redmine.
 2. Clic derecho en el escritorio › **Editar widgets…**
@@ -63,11 +94,42 @@ Para tenerla instalada de verdad: **Product › Archive › Distribute App › C
 
 > El efecto transparente lo aplica macOS: WidgetKit no permite desenfoques propios, así que el widget usa el fondo estándar del sistema, que se vuelve translúcido/vibrante sobre el escritorio (y de vidrio en macOS 26). El estilo de los widgets se ajusta en Ajustes del Sistema › Escritorio y Dock.
 
-### Tests
+## Tests
 
 ```bash
 make test
 ```
+
+## Publicar una versión
+
+El workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila, empaqueta y sube el `.zip` a GitHub Releases:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+(o **Actions › Release › Run workflow** con la etiqueta). La versión de la app se toma de la etiqueta.
+
+- **Sin secretos** publica el build ad-hoc (solo la app).
+- **Con cuenta de Apple Developer (99 USD/año)** firma con Developer ID y notariza, y el widget funciona en cualquier Mac. Añade en *Settings › Secrets and variables › Actions*:
+
+  | Secreto | Qué es |
+  | --- | --- |
+  | `APPLE_TEAM_ID` | Tu Team ID (developer.apple.com › Membership) |
+  | `ASC_KEY_ID`, `ASC_ISSUER_ID` | Clave API de App Store Connect (*Users and Access › Integrations › Keys*), con rol **Admin** para que Xcode cree los certificados y perfiles |
+  | `ASC_KEY_P8` | Contenido del archivo `AuthKey_XXXX.p8` |
+  | `DEVELOPER_ID_P12_BASE64`, `DEVELOPER_ID_P12_PASSWORD` | Opcional: tu certificado *Developer ID Application* exportado (`base64 -i cert.p12`). Sin él, Xcode usa la firma gestionada en la nube |
+
+También puedes generar el `.zip` en tu Mac y subirlo a mano:
+
+```bash
+scripts/build-release.sh 1.0.0                        # ad-hoc
+SIGNING=developer-id APPLE_TEAM_ID=ABCDE12345 NOTARY_PROFILE=rtw \
+  scripts/build-release.sh 1.0.0                      # Developer ID + notarización
+gh release create v1.0.0 build/release/*.zip --generate-notes
+```
+
+(`NOTARY_PROFILE` se crea una vez con `xcrun notarytool store-credentials rtw`.)
 
 ## Arquitectura
 
